@@ -37,6 +37,8 @@ Terms: [`glossary.md`](glossary.md) — this context's own vocabulary, in the fo
 |----|---------|------|
 | Object storage (MinIO) | Fetch a Catain Image | Query |
 | Kafka (Debezium) | Catain changed | Event |
+| Trade | Pay the Hiring Fee of a Hired Recruit | Command |
+| Trade | Refund half the Hiring Fee of a Dismissed Crew Member | Command |
 
 ## Business decisions
 - A Recruit's portrait depends only on its UUID, so a Crew Member shows the same portrait at every Harbor, and Recruits generated before portraits existed have one too.

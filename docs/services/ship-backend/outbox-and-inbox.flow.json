@@ -1,0 +1,561 @@
+{
+  "title": "Events between the Harbors: outbox and inbox",
+  "kind": "integration",
+  "source": "outbox-and-inbox.md",
+  "summary": "ship-backend writes an event to its outbox with the change that causes it; Debezium publishes it to Kafka; the receiving Harbor's inbox makes sure it takes effect once.",
+  "participants": [
+    {
+      "id": "service",
+      "name": "Domain service",
+      "kind": "part",
+      "note": "Tortuga · makes the change",
+      "at": [
+        120,
+        350
+      ]
+    },
+    {
+      "id": "db",
+      "name": "PostgreSQL",
+      "kind": "foreign",
+      "note": "Tortuga's database",
+      "at": [
+        880,
+        350
+      ]
+    },
+    {
+      "id": "connect",
+      "name": "Debezium",
+      "kind": "foreign",
+      "note": "Kafka Connect · Tortuga's connector",
+      "at": [
+        880,
+        215
+      ]
+    },
+    {
+      "id": "kafka",
+      "name": "Kafka",
+      "kind": "foreign",
+      "note": "topics hexagonship-*",
+      "at": [
+        880,
+        80
+      ]
+    },
+    {
+      "id": "listener",
+      "name": "Kafka listener",
+      "kind": "part",
+      "note": "Port Royal",
+      "at": [
+        450,
+        80
+      ]
+    },
+    {
+      "id": "consumer",
+      "name": "Domain service",
+      "kind": "part",
+      "note": "Port Royal · applies the event",
+      "at": [
+        450,
+        215
+      ]
+    },
+    {
+      "id": "inbox",
+      "name": "PostgreSQL",
+      "kind": "foreign",
+      "note": "Port Royal's database, inbox",
+      "at": [
+        880,
+        485
+      ]
+    }
+  ],
+  "lifecycles": [
+    {
+      "id": "event",
+      "name": "Event",
+      "context": "Domain service",
+      "primary": true,
+      "states": [
+        {
+          "name": "Outbox row",
+          "tone": "pending"
+        },
+        {
+          "name": "Published",
+          "tone": "pending"
+        },
+        {
+          "name": "Consumed",
+          "tone": "ok"
+        },
+        {
+          "name": "Lost",
+          "tone": "bad"
+        }
+      ]
+    }
+  ],
+  "scenarios": [
+    {
+      "id": "published-and-consumed",
+      "name": "Published and consumed",
+      "summary": "The normal path, from the change at Tortuga to its effect at Port Royal.",
+      "examples": [
+        {
+          "id": "A",
+          "name": "Sea Biscuit Released",
+          "detail": "shipping-published · Tortuga → Port Royal"
+        }
+      ],
+      "steps": [
+        {
+          "title": "Change and outbox row commit together",
+          "narrative": "Tortuga Releases Sea Biscuit: the Shipping change and its shipping-published outbox row are written in one transaction.",
+          "rules": [
+            {
+              "quote": "in the same transaction as the state change it publishes"
+            }
+          ],
+          "messages": [
+            {
+              "from": "service",
+              "to": "db",
+              "kind": "command",
+              "text": "writes the outbox row"
+            },
+            {
+              "from": "db",
+              "to": "service",
+              "kind": "reply",
+              "text": "commit"
+            }
+          ],
+          "changes": [
+            {
+              "object": "E-1",
+              "lifecycle": "event",
+              "subject": "A",
+              "label": "shipping-published",
+              "state": "Outbox row"
+            }
+          ]
+        },
+        {
+          "title": "Debezium publishes",
+          "narrative": "Tortuga's connector reads the new row and routes it to hexagonship-shipping, keyed by the Shipping id, with the event id in the id header.",
+          "rules": [
+            {
+              "quote": "reads the new row from the write-ahead log through its replication slot"
+            },
+            {
+              "quote": "publishes the row to the topic"
+            }
+          ],
+          "messages": [
+            {
+              "from": "db",
+              "to": "connect",
+              "kind": "event",
+              "text": "the new row from the write-ahead log"
+            },
+            {
+              "from": "connect",
+              "to": "kafka",
+              "kind": "command",
+              "text": "hexagonship-<aggregate_type>"
+            }
+          ],
+          "changes": [
+            {
+              "object": "E-1",
+              "state": "Published"
+            }
+          ]
+        },
+        {
+          "title": "Port Royal consumes it once",
+          "narrative": "Port Royal's listener reads the headers and hands the event to the Arrival, which records the event id in its inbox in the same transaction as the Arrival.",
+          "rules": [
+            {
+              "quote": "reads the id and eventType headers"
+            },
+            {
+              "quote": "first records the event id in the inbox"
+            }
+          ],
+          "messages": [
+            {
+              "from": "kafka",
+              "to": "listener",
+              "kind": "event",
+              "text": "hexagonship-shipping"
+            },
+            {
+              "from": "listener",
+              "to": "consumer",
+              "kind": "command",
+              "text": "event id"
+            },
+            {
+              "from": "consumer",
+              "to": "inbox",
+              "kind": "command",
+              "text": "records the event id in the inbox"
+            },
+            {
+              "from": "inbox",
+              "to": "consumer",
+              "kind": "reply",
+              "text": "commit"
+            }
+          ],
+          "changes": [
+            {
+              "object": "E-1",
+              "state": "Consumed"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "delivered-twice",
+      "name": "Delivered twice",
+      "summary": "Debezium publishes the same row again after a restart; the inbox turns the second copy away.",
+      "examples": [
+        {
+          "id": "A",
+          "name": "Sea Biscuit Released",
+          "detail": "shipping-published, same message_id twice"
+        }
+      ],
+      "steps": [
+        {
+          "title": "Change and outbox row commit together",
+          "narrative": "Tortuga Releases Sea Biscuit: the Shipping change and its shipping-published outbox row are written in one transaction.",
+          "rules": [
+            {
+              "quote": "in the same transaction as the state change it publishes"
+            }
+          ],
+          "messages": [
+            {
+              "from": "service",
+              "to": "db",
+              "kind": "command",
+              "text": "writes the outbox row"
+            },
+            {
+              "from": "db",
+              "to": "service",
+              "kind": "reply",
+              "text": "commit"
+            }
+          ],
+          "changes": [
+            {
+              "object": "E-1",
+              "lifecycle": "event",
+              "subject": "A",
+              "label": "shipping-published",
+              "state": "Outbox row"
+            }
+          ]
+        },
+        {
+          "title": "Debezium publishes",
+          "narrative": "Tortuga's connector reads the new row and routes it to hexagonship-shipping, keyed by the Shipping id, with the event id in the id header.",
+          "rules": [
+            {
+              "quote": "reads the new row from the write-ahead log through its replication slot"
+            },
+            {
+              "quote": "publishes the row to the topic"
+            }
+          ],
+          "messages": [
+            {
+              "from": "db",
+              "to": "connect",
+              "kind": "event",
+              "text": "the new row from the write-ahead log"
+            },
+            {
+              "from": "connect",
+              "to": "kafka",
+              "kind": "command",
+              "text": "hexagonship-<aggregate_type>"
+            }
+          ],
+          "changes": [
+            {
+              "object": "E-1",
+              "state": "Published"
+            }
+          ]
+        },
+        {
+          "title": "Port Royal consumes it once",
+          "narrative": "Port Royal's listener reads the headers and hands the event to the Arrival, which records the event id in its inbox in the same transaction as the Arrival.",
+          "rules": [
+            {
+              "quote": "reads the id and eventType headers"
+            },
+            {
+              "quote": "first records the event id in the inbox"
+            }
+          ],
+          "messages": [
+            {
+              "from": "kafka",
+              "to": "listener",
+              "kind": "event",
+              "text": "hexagonship-shipping"
+            },
+            {
+              "from": "listener",
+              "to": "consumer",
+              "kind": "command",
+              "text": "event id"
+            },
+            {
+              "from": "consumer",
+              "to": "inbox",
+              "kind": "command",
+              "text": "records the event id in the inbox"
+            },
+            {
+              "from": "inbox",
+              "to": "consumer",
+              "kind": "reply",
+              "text": "commit"
+            }
+          ],
+          "changes": [
+            {
+              "object": "E-1",
+              "state": "Consumed"
+            }
+          ]
+        },
+        {
+          "title": "The same event again",
+          "narrative": "After a connector restart the row is published again under the same event id. Port Royal's inbox already holds it, so the service returns without any effect.",
+          "rules": [
+            {
+              "quote": "after a restart it may publish a row again, under the same message_id"
+            },
+            {
+              "quote": "When the event id is already in the inbox"
+            }
+          ],
+          "messages": [
+            {
+              "from": "connect",
+              "to": "kafka",
+              "kind": "command",
+              "text": "hexagonship-<aggregate_type>"
+            },
+            {
+              "from": "kafka",
+              "to": "listener",
+              "kind": "event",
+              "text": "hexagonship-shipping"
+            },
+            {
+              "from": "listener",
+              "to": "consumer",
+              "kind": "command",
+              "text": "event id"
+            },
+            {
+              "from": "consumer",
+              "to": "inbox",
+              "kind": "command",
+              "text": "records the event id in the inbox"
+            },
+            {
+              "from": "inbox",
+              "to": "consumer",
+              "kind": "reply",
+              "text": "already consumed"
+            }
+          ],
+          "changes": []
+        }
+      ]
+    },
+    {
+      "id": "rolled-back",
+      "name": "Change rolled back",
+      "summary": "The change fails; no outbox row exists and nothing is published.",
+      "examples": [
+        {
+          "id": "A",
+          "name": "Release refused",
+          "detail": "the Release fails after the outbox row was written"
+        }
+      ],
+      "steps": [
+        {
+          "title": "Rolled back together",
+          "narrative": "The transaction rolls back: the Shipping is unchanged and the outbox row is gone with it. Debezium has nothing to read.",
+          "rules": [
+            {
+              "quote": "a rolled-back change leaves no outbox row, and nothing is published"
+            }
+          ],
+          "messages": [
+            {
+              "from": "service",
+              "to": "db",
+              "kind": "command",
+              "text": "writes the outbox row"
+            },
+            {
+              "from": "db",
+              "to": "service",
+              "kind": "reply",
+              "text": "rolled-back"
+            }
+          ],
+          "changes": []
+        }
+      ]
+    },
+    {
+      "id": "connect-down",
+      "name": "Kafka Connect down",
+      "summary": "The change commits while the connector is down; the row waits and is published later.",
+      "examples": [
+        {
+          "id": "A",
+          "name": "Sea Biscuit Released",
+          "detail": "Kafka Connect stopped"
+        }
+      ],
+      "steps": [
+        {
+          "title": "Change and outbox row commit together",
+          "narrative": "Tortuga Releases Sea Biscuit: the Shipping change and its shipping-published outbox row are written in one transaction.",
+          "rules": [
+            {
+              "quote": "in the same transaction as the state change it publishes"
+            }
+          ],
+          "messages": [
+            {
+              "from": "service",
+              "to": "db",
+              "kind": "command",
+              "text": "writes the outbox row"
+            },
+            {
+              "from": "db",
+              "to": "service",
+              "kind": "reply",
+              "text": "commit"
+            }
+          ],
+          "changes": [
+            {
+              "object": "E-1",
+              "lifecycle": "event",
+              "subject": "A",
+              "label": "shipping-published",
+              "state": "Outbox row"
+            }
+          ]
+        },
+        {
+          "title": "The row waits",
+          "narrative": "Kafka Connect is down. The Release has already succeeded; the outbox row waits in the table.",
+          "rules": [
+            {
+              "quote": "new rows wait in shipping_outbox"
+            },
+            {
+              "quote": "It does not need Kafka to make a change"
+            }
+          ],
+          "messages": [],
+          "changes": []
+        },
+        {
+          "title": "Published when it runs again",
+          "narrative": "The connector starts again from its replication slot and publishes the waiting row.",
+          "rules": [
+            {
+              "quote": "The replication slot keeps the connector's position"
+            }
+          ],
+          "messages": [
+            {
+              "from": "db",
+              "to": "connect",
+              "kind": "event",
+              "text": "the new row from the write-ahead log"
+            },
+            {
+              "from": "connect",
+              "to": "kafka",
+              "kind": "command",
+              "text": "hexagonship-<aggregate_type>"
+            }
+          ],
+          "changes": [
+            {
+              "object": "E-1",
+              "state": "Published"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "unreadable",
+      "name": "Record cannot be read",
+      "summary": "A record the listener cannot read is retried, then skipped, and the event is lost.",
+      "examples": [
+        {
+          "id": "A",
+          "name": "A broken record",
+          "detail": "no eventType header"
+        }
+      ],
+      "steps": [
+        {
+          "title": "Retried and skipped",
+          "narrative": "Port Royal's listener fails on the record each time it is retried, then skips it. The event never takes effect.",
+          "rules": [
+            {
+              "quote": "A record that cannot be read is retried and then skipped, which loses the event"
+            }
+          ],
+          "messages": [
+            {
+              "from": "kafka",
+              "to": "listener",
+              "kind": "event",
+              "text": "hexagonship-shipping"
+            }
+          ],
+          "changes": [
+            {
+              "object": "E-2",
+              "lifecycle": "event",
+              "subject": "A",
+              "state": "Lost"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

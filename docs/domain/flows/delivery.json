@@ -1,0 +1,540 @@
+{
+  "title": "Delivery",
+  "summary": "An Incoming Ship is unloaded, and the Harbor pays its Delivery Price and takes its Cargo into the Stock, or it is refused and sails home. The Delivery Price travels home with the ship as its Earnings.",
+  "participants": [
+    {
+      "id": "user",
+      "name": "User",
+      "kind": "actor",
+      "note": "unloads or refuses",
+      "at": [
+        100,
+        280
+      ]
+    },
+    {
+      "id": "shipping",
+      "name": "Shipping",
+      "kind": "context",
+      "note": "Port Royal",
+      "at": [
+        300,
+        280
+      ]
+    },
+    {
+      "id": "trade",
+      "name": "Trade",
+      "kind": "context",
+      "note": "Port Royal's Savings",
+      "at": [
+        300,
+        90
+      ]
+    },
+    {
+      "id": "cargo",
+      "name": "CargoLoading",
+      "kind": "context",
+      "note": "Port Royal's Stock",
+      "at": [
+        300,
+        470
+      ]
+    },
+    {
+      "id": "home",
+      "name": "Shipping",
+      "kind": "context",
+      "note": "Tortuga · Home Harbor",
+      "at": [
+        680,
+        280
+      ]
+    },
+    {
+      "id": "trade-home",
+      "name": "Trade",
+      "kind": "context",
+      "note": "Tortuga's Savings",
+      "at": [
+        680,
+        90
+      ]
+    },
+    {
+      "id": "cargo-home",
+      "name": "CargoLoading",
+      "kind": "context",
+      "note": "Tortuga's Stock",
+      "at": [
+        680,
+        470
+      ]
+    }
+  ],
+  "lifecycles": [
+    {
+      "id": "ship",
+      "name": "Ship at a Harbor",
+      "context": "Shipping",
+      "primary": true,
+      "states": [
+        {
+          "name": "Incoming Ship",
+          "tone": "pending"
+        },
+        {
+          "name": "Unloaded",
+          "tone": "ok"
+        },
+        {
+          "name": "Refused",
+          "tone": "bad"
+        },
+        {
+          "name": "At sea",
+          "tone": "pending"
+        },
+        {
+          "name": "In the fleet",
+          "tone": "neutral"
+        }
+      ]
+    }
+  ],
+  "scenarios": [
+    {
+      "id": "unloaded-away",
+      "name": "Unloaded away from home",
+      "summary": "Port Royal pays for Sea Biscuit's Cargo; the Delivery Price becomes the ship's Earnings and is credited at Tortuga when it sails home.",
+      "examples": [
+        {
+          "id": "A",
+          "name": "Sea Biscuit",
+          "detail": "home Tortuga · 2 Rum, 1 Silk aboard · Delivery Price 135.00 $ · Port Royal's Savings 1000.00 $ · Earnings 0.00 $"
+        }
+      ],
+      "steps": [
+        {
+          "title": "Incoming Ship",
+          "narrative": "Sea Biscuit has arrived at Port Royal with Cargo aboard and waits to be unloaded or refused.",
+          "rules": [
+            {
+              "context": "Shipping",
+              "quote": "An Incoming Ship always has Cargo aboard"
+            }
+          ],
+          "messages": [],
+          "changes": [
+            {
+              "object": "Port Royal · Sea Biscuit",
+              "lifecycle": "ship",
+              "subject": "A",
+              "state": "Incoming Ship"
+            }
+          ]
+        },
+        {
+          "title": "Unloaded and paid",
+          "narrative": "The User unloads Sea Biscuit. Port Royal pays the Delivery Price from its Savings and takes the Cargo into its Stock. Port Royal is not the ship's Home Harbor, so the Delivery Price becomes the ship's Earnings.",
+          "rules": [
+            {
+              "context": "Shipping",
+              "quote": "An Incoming Ship is unloaded or refused at most once"
+            },
+            {
+              "context": "Trade",
+              "quote": "A Delivery Price is paid at most once per unloading"
+            },
+            {
+              "context": "Trade",
+              "quote": "grow only by a Delivery Price paid away from its Home Harbor"
+            }
+          ],
+          "messages": [
+            {
+              "from": "user",
+              "to": "shipping",
+              "kind": "command",
+              "text": "Unload the Incoming Ship"
+            },
+            {
+              "from": "shipping",
+              "to": "trade",
+              "kind": "command",
+              "text": "Pay the Delivery Price of an unloaded Incoming Ship"
+            },
+            {
+              "from": "trade",
+              "to": "cargo",
+              "kind": "command",
+              "text": "Put Cargo into the Stock (bought at the Market, or unloaded from an Incoming Ship)"
+            },
+            {
+              "from": "trade",
+              "to": "shipping",
+              "kind": "reply",
+              "text": "paid 135.00 $"
+            }
+          ],
+          "changes": [
+            {
+              "object": "Port Royal · Sea Biscuit",
+              "state": "Unloaded"
+            },
+            {
+              "example": "A",
+              "detail": "home Tortuga · no Cargo aboard · Port Royal's Savings 865.00 $ · Earnings 135.00 $"
+            }
+          ]
+        },
+        {
+          "title": "Sails home with its Earnings",
+          "narrative": "Sea Biscuit is Released to Tortuga; Shipping Published carries its Earnings.",
+          "rules": [],
+          "messages": [
+            {
+              "from": "shipping",
+              "to": "home",
+              "kind": "event",
+              "text": "Shipping Published"
+            }
+          ],
+          "changes": [
+            {
+              "object": "Port Royal · Sea Biscuit",
+              "state": "At sea"
+            }
+          ]
+        },
+        {
+          "title": "Earnings credited at Tortuga",
+          "narrative": "Sea Biscuit arrives at its Home Harbor. Its Earnings go into Tortuga's Savings and it carries none.",
+          "rules": [
+            {
+              "context": "Trade",
+              "quote": "An Arrival at the ship's Home Harbor hands all the ship's Earnings to the Savings"
+            }
+          ],
+          "messages": [
+            {
+              "from": "home",
+              "to": "trade-home",
+              "kind": "command",
+              "text": "Credit the Earnings of a ship arriving at its Home Harbor"
+            },
+            {
+              "from": "home",
+              "to": "shipping",
+              "kind": "event",
+              "text": "Ship Arrived"
+            }
+          ],
+          "changes": [
+            {
+              "object": "Tortuga · Sea Biscuit",
+              "lifecycle": "ship",
+              "subject": "A",
+              "state": "In the fleet"
+            },
+            {
+              "example": "A",
+              "detail": "home Tortuga · Tortuga's Savings +135.00 $ · Earnings 0.00 $"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "unloaded-at-home",
+      "name": "Unloaded at its Home Harbor",
+      "summary": "Tortuga unloads its own ship; the Delivery Price goes back into the Savings at once.",
+      "examples": [
+        {
+          "id": "A",
+          "name": "Sea Biscuit",
+          "detail": "home Tortuga · 2 Rum aboard · Delivery Price 80.00 $ · Earnings 135.00 $"
+        }
+      ],
+      "steps": [
+        {
+          "title": "Incoming Ship at home",
+          "narrative": "Sea Biscuit arrives back at Tortuga with Cargo aboard.",
+          "rules": [
+            {
+              "context": "Shipping",
+              "quote": "An Incoming Ship always has Cargo aboard"
+            }
+          ],
+          "messages": [],
+          "changes": [
+            {
+              "object": "Tortuga · Sea Biscuit",
+              "lifecycle": "ship",
+              "subject": "A",
+              "state": "Incoming Ship"
+            }
+          ]
+        },
+        {
+          "title": "Unloaded at home",
+          "narrative": "The User unloads it. Tortuga pays the Delivery Price and takes the Cargo into its Stock, and the same Delivery Price goes straight back into the Savings. The ship's Earnings stay as they are.",
+          "rules": [
+            {
+              "context": "Trade",
+              "quote": "At the Home Harbor the Delivery Price goes back into the Savings in the same unloading"
+            }
+          ],
+          "messages": [
+            {
+              "from": "user",
+              "to": "home",
+              "kind": "command",
+              "text": "Unload the Incoming Ship"
+            },
+            {
+              "from": "home",
+              "to": "trade-home",
+              "kind": "command",
+              "text": "Pay the Delivery Price of an unloaded Incoming Ship"
+            },
+            {
+              "from": "trade-home",
+              "to": "cargo-home",
+              "kind": "command",
+              "text": "Put Cargo into the Stock (bought at the Market, or unloaded from an Incoming Ship)"
+            },
+            {
+              "from": "trade-home",
+              "to": "home",
+              "kind": "reply",
+              "text": "paid 80.00 $, back into the Savings"
+            }
+          ],
+          "changes": [
+            {
+              "object": "Tortuga · Sea Biscuit",
+              "state": "Unloaded"
+            },
+            {
+              "example": "A",
+              "detail": "home Tortuga · no Cargo aboard · Savings unchanged · Earnings 135.00 $"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "savings-fall-short",
+      "name": "Savings fall short",
+      "summary": "Port Royal cannot pay the Delivery Price; nothing changes and the ship stays Incoming.",
+      "examples": [
+        {
+          "id": "A",
+          "name": "Sea Biscuit",
+          "detail": "home Tortuga · 2 Rum, 1 Silk aboard · Delivery Price 135.00 $ · Port Royal's Savings 100.00 $"
+        }
+      ],
+      "steps": [
+        {
+          "title": "Incoming Ship",
+          "narrative": "Sea Biscuit waits at Port Royal with Cargo aboard.",
+          "rules": [],
+          "messages": [],
+          "changes": [
+            {
+              "object": "Port Royal · Sea Biscuit",
+              "lifecycle": "ship",
+              "subject": "A",
+              "state": "Incoming Ship"
+            }
+          ]
+        },
+        {
+          "title": "Unloading refused",
+          "narrative": "The User tries to unload. The Savings cannot cover the Delivery Price, so the payment is refused whole: the Savings, the Stock and the ship are unchanged. The User can still refuse the ship.",
+          "rules": [
+            {
+              "context": "Trade",
+              "quote": "A payment the Savings cannot cover, a Market purchase or a Delivery Price, is refused whole"
+            }
+          ],
+          "messages": [
+            {
+              "from": "user",
+              "to": "shipping",
+              "kind": "command",
+              "text": "Unload the Incoming Ship"
+            },
+            {
+              "from": "shipping",
+              "to": "trade",
+              "kind": "command",
+              "text": "Pay the Delivery Price of an unloaded Incoming Ship"
+            },
+            {
+              "from": "trade",
+              "to": "shipping",
+              "kind": "reply",
+              "text": "refused · The Savings do not cover the Delivery Price of 135.00 $"
+            }
+          ],
+          "changes": []
+        }
+      ]
+    },
+    {
+      "id": "refused-away",
+      "name": "Refused away from home",
+      "summary": "Port Royal refuses Sea Biscuit; it sails home to Tortuga with its Cargo and arrives there as an Incoming Ship.",
+      "examples": [
+        {
+          "id": "A",
+          "name": "Sea Biscuit",
+          "detail": "home Tortuga · 2 Rum, 1 Silk aboard"
+        }
+      ],
+      "steps": [
+        {
+          "title": "Incoming Ship",
+          "narrative": "Sea Biscuit waits at Port Royal with Cargo aboard.",
+          "rules": [],
+          "messages": [],
+          "changes": [
+            {
+              "object": "Port Royal · Sea Biscuit",
+              "lifecycle": "ship",
+              "subject": "A",
+              "state": "Incoming Ship"
+            }
+          ]
+        },
+        {
+          "title": "Refused",
+          "narrative": "The User refuses the ship. Nothing is paid and the Stock is unchanged. The ship gets a new Shipping with its Cargo as Loaded Cargo and is Released to its Home Harbor.",
+          "rules": [
+            {
+              "context": "Shipping",
+              "quote": "An Incoming Ship is unloaded or refused at most once"
+            }
+          ],
+          "messages": [
+            {
+              "from": "user",
+              "to": "shipping",
+              "kind": "command",
+              "text": "Refuse the Incoming Ship"
+            },
+            {
+              "from": "shipping",
+              "to": "home",
+              "kind": "event",
+              "text": "Shipping Published"
+            }
+          ],
+          "changes": [
+            {
+              "object": "Port Royal · Sea Biscuit",
+              "state": "Refused"
+            },
+            {
+              "object": "Port Royal · Sea Biscuit",
+              "state": "At sea"
+            }
+          ]
+        },
+        {
+          "title": "Incoming at home",
+          "narrative": "Sea Biscuit arrives at Tortuga with its Cargo still aboard, as an Incoming Ship.",
+          "rules": [
+            {
+              "context": "Shipping",
+              "quote": "A Harbor takes in only ships Released to it"
+            }
+          ],
+          "messages": [
+            {
+              "from": "home",
+              "to": "shipping",
+              "kind": "event",
+              "text": "Ship Arrived"
+            }
+          ],
+          "changes": [
+            {
+              "object": "Tortuga · Sea Biscuit",
+              "lifecycle": "ship",
+              "subject": "A",
+              "state": "Incoming Ship"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "refused-at-home",
+      "name": "Refused at its Home Harbor",
+      "summary": "Tortuga refuses its own ship's Cargo; it stays aboard and sails on the next Release.",
+      "examples": [
+        {
+          "id": "A",
+          "name": "Sea Biscuit",
+          "detail": "home Tortuga · 2 Rum aboard"
+        }
+      ],
+      "steps": [
+        {
+          "title": "Incoming at home",
+          "narrative": "Sea Biscuit waits at Tortuga with Cargo aboard.",
+          "rules": [],
+          "messages": [],
+          "changes": [
+            {
+              "object": "Tortuga · Sea Biscuit",
+              "lifecycle": "ship",
+              "subject": "A",
+              "state": "Incoming Ship"
+            }
+          ]
+        },
+        {
+          "title": "Refused",
+          "narrative": "The User refuses it. The ship only stops being Incoming and stays in the fleet with its Cargo aboard. Nothing is paid or published.",
+          "rules": [
+            {
+              "context": "Shipping",
+              "quote": "An Incoming Ship is unloaded or refused at most once"
+            }
+          ],
+          "messages": [
+            {
+              "from": "user",
+              "to": "home",
+              "kind": "command",
+              "text": "Refuse the Incoming Ship"
+            }
+          ],
+          "changes": [
+            {
+              "object": "Tortuga · Sea Biscuit",
+              "state": "In the fleet"
+            }
+          ]
+        },
+        {
+          "title": "Cargo stays aboard",
+          "narrative": "While the ship is prepared again, the refused Cargo cannot be unloaded into the Stock. It becomes Loaded Cargo on the next Release to another Harbor.",
+          "rules": [
+            {
+              "context": "Shipping",
+              "quote": "Cargo a Home Harbor refused stays aboard and cannot be unloaded into the Stock while preparing"
+            }
+          ],
+          "messages": [],
+          "changes": []
+        }
+      ]
+    }
+  ]
+}

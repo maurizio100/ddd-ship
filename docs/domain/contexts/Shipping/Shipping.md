@@ -32,21 +32,25 @@ Terms: [`glossary.md`](glossary.md) — this context's own vocabulary, in the fo
 | From | Message | Kind |
 |------|---------|------|
 | Shipping (another Harbor) | Harbor Opened | Event |
-| Shipping (another Harbor) | Shipping Published, addressed to this Harbor | Event |
-| Shipping (another Harbor) | Ship Arrived, for a ship this Harbor Released | Event |
-| CoastGuard | Ship Imprisoned (topic `hexagonship-coast-guard`), naming the ship, the Harbor holding it and its Home Harbor | Event |
+| Shipping (another Harbor) | Shipping Published — addressed to this Harbor | Event |
+| Shipping (another Harbor) | Ship Arrived — for a ship this Harbor Released | Event |
+| CoastGuard | Ship Imprisoned — on topic `hexagonship-coast-guard`, naming the ship, the Harbor holding it and its Home Harbor | Event |
 
 ## Outbound communication
 | To | Message | Kind |
 |----|---------|------|
 | Shipping (other Harbors) | Harbor Opened | Event |
-| Shipping (other Harbors) | Shipping Published, carrying `shipEventData.imprisoned`, true on the voyage home after a Confiscation, `shipEventData.shipClass`, the ship's Ship Class, and `shipEventData.crew`, a list of `{crewMemberId, name, trait}`, one per Crew Member; an event without it brings no Crew | Event |
+| Shipping (other Harbors) | Shipping Published — carrying `shipEventData.imprisoned`, true on the voyage home after a Confiscation, `shipEventData.shipClass`, the ship's Ship Class, and `shipEventData.crew`, a list of `{crewMemberId, name, trait}`, one per Crew Member; an event without it brings no Crew | Event |
 | Shipping (the Origin Harbor) | Ship Arrived | Event |
 | HarborTerminal | Shipping Published | Event |
+| HarborTerminal | Ship Arrived | Event |
+| HarborTerminal | Harbor Opened | Event |
+| CoastGuard | Shipping Published | Event |
 | Fleet | Take the arrived ship into the fleet | Command |
 | Fleet | Remove the ship that arrived elsewhere from the fleet | Command |
 | Trade | Pay the Delivery Price of an unloaded Incoming Ship | Command |
 | Trade | Credit the Earnings of a ship arriving at its Home Harbor | Command |
+| Trade | Pay the Fine of an Imprisoned Ship | Command |
 
 ## Business decisions
 - A new Shipping is allowed only when the ship has no Active Shipping or the previous one is `DONE`, and never for an Incoming Ship until it is unloaded or refused.

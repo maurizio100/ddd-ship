@@ -1,0 +1,277 @@
+{
+  "title": "Hiring and Dismissing Crew",
+  "summary": "At its Home Harbor a ship takes a Recruit from the Harbor's Recruit Pool into its Crew for the Hiring Fee, and gets half of it back when the Crew Member is dismissed.",
+  "participants": [
+    {
+      "id": "user",
+      "name": "User",
+      "kind": "actor",
+      "note": "Hires and Dismisses",
+      "at": [
+        100,
+        280
+      ]
+    },
+    {
+      "id": "fleet",
+      "name": "Fleet",
+      "kind": "context",
+      "note": "Tortuga's fleet and Recruit Pool",
+      "at": [
+        420,
+        280
+      ]
+    },
+    {
+      "id": "trade",
+      "name": "Trade",
+      "kind": "context",
+      "note": "Tortuga's Savings",
+      "at": [
+        720,
+        280
+      ]
+    }
+  ],
+  "lifecycles": [
+    {
+      "id": "cat",
+      "name": "Recruit",
+      "context": "Fleet",
+      "primary": true,
+      "states": [
+        {
+          "name": "Recruit",
+          "tone": "neutral"
+        },
+        {
+          "name": "Crew Member",
+          "tone": "ok"
+        },
+        {
+          "name": "Dismissed",
+          "tone": "bad"
+        }
+      ]
+    }
+  ],
+  "scenarios": [
+    {
+      "id": "hired-and-dismissed",
+      "name": "Hired, then dismissed",
+      "summary": "Whiskers is Hired onto Sea Biscuit for 50.00 $ and later dismissed for a 25.00 $ refund.",
+      "examples": [
+        {
+          "id": "A",
+          "name": "Whiskers",
+          "detail": "a Recruit at Tortuga · Sea Biscuit in port at Tortuga, its Home Harbor · Savings 400.00 $"
+        }
+      ],
+      "steps": [
+        {
+          "title": "Recruit Pool",
+          "narrative": "Tortuga offers five Recruits; Whiskers is one of them.",
+          "rules": [
+            {
+              "context": "Fleet",
+              "quote": "A Harbor offers a Recruit Pool of five Recruits"
+            }
+          ],
+          "messages": [],
+          "changes": [
+            {
+              "object": "Whiskers",
+              "lifecycle": "cat",
+              "subject": "A",
+              "state": "Recruit"
+            }
+          ]
+        },
+        {
+          "title": "Hired",
+          "narrative": "The User Hires Whiskers onto Sea Biscuit. Tortuga pays the Hiring Fee from its Savings in the same step; Whiskers becomes a Crew Member and a new Recruit takes the free place in the pool.",
+          "rules": [
+            {
+              "context": "Trade",
+              "quote": "The User pays the Hiring Fee (50.00 $) from the Savings when Hiring a Recruit"
+            },
+            {
+              "context": "Fleet",
+              "quote": "A Hired Recruit leaves the Recruit Pool for good"
+            }
+          ],
+          "messages": [
+            {
+              "from": "user",
+              "to": "fleet",
+              "kind": "command",
+              "text": "Hire a Recruit"
+            },
+            {
+              "from": "fleet",
+              "to": "trade",
+              "kind": "command",
+              "text": "Pay the Hiring Fee of a Hired Recruit"
+            },
+            {
+              "from": "trade",
+              "to": "fleet",
+              "kind": "reply",
+              "text": "paid 50.00 $"
+            }
+          ],
+          "changes": [
+            {
+              "object": "Whiskers",
+              "state": "Crew Member"
+            },
+            {
+              "example": "A",
+              "detail": "Crew Member of Sea Biscuit · Savings 350.00 $"
+            }
+          ]
+        },
+        {
+          "title": "Dismissed",
+          "narrative": "Back at Tortuga, in port, the User dismisses Whiskers. Half the Hiring Fee goes back into the Savings, and Whiskers is never offered again.",
+          "rules": [
+            {
+              "context": "Fleet",
+              "quote": "A Crew Member can be dismissed only while the ship is in port at its Home Harbor"
+            },
+            {
+              "context": "Trade",
+              "quote": "A Dismiss refunds half the Hiring Fee (25.00 $) into the Savings"
+            }
+          ],
+          "messages": [
+            {
+              "from": "user",
+              "to": "fleet",
+              "kind": "command",
+              "text": "Dismiss a Crew Member"
+            },
+            {
+              "from": "fleet",
+              "to": "trade",
+              "kind": "command",
+              "text": "Refund half the Hiring Fee of a Dismissed Crew Member"
+            },
+            {
+              "from": "trade",
+              "to": "fleet",
+              "kind": "reply",
+              "text": "refunded 25.00 $"
+            }
+          ],
+          "changes": [
+            {
+              "object": "Whiskers",
+              "state": "Dismissed"
+            },
+            {
+              "example": "A",
+              "detail": "no longer aboard · Savings 375.00 $"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "hire-refused",
+      "name": "Hire refused, Savings fall short",
+      "summary": "Tortuga cannot pay the Hiring Fee; the Recruit stays in the pool.",
+      "examples": [
+        {
+          "id": "A",
+          "name": "Whiskers",
+          "detail": "a Recruit at Tortuga · Savings 30.00 $"
+        }
+      ],
+      "steps": [
+        {
+          "title": "Hire refused",
+          "narrative": "The User tries to Hire Whiskers. The Savings cannot cover the Hiring Fee, so the Hire is refused whole: no fee is paid and Whiskers stays a Recruit.",
+          "rules": [
+            {
+              "context": "Trade",
+              "quote": "a Hire the Savings cannot cover is refused whole"
+            }
+          ],
+          "messages": [
+            {
+              "from": "user",
+              "to": "fleet",
+              "kind": "command",
+              "text": "Hire a Recruit"
+            },
+            {
+              "from": "fleet",
+              "to": "trade",
+              "kind": "command",
+              "text": "Pay the Hiring Fee of a Hired Recruit"
+            },
+            {
+              "from": "trade",
+              "to": "fleet",
+              "kind": "reply",
+              "text": "refused · the Savings do not cover 50.00 $"
+            }
+          ],
+          "changes": [
+            {
+              "object": "Whiskers",
+              "lifecycle": "cat",
+              "subject": "A",
+              "state": "Recruit"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "dismiss-refused",
+      "name": "Dismiss refused away from home",
+      "summary": "A Crew Member cannot be dismissed while the ship is away from its Home Harbor; nothing is refunded.",
+      "examples": [
+        {
+          "id": "A",
+          "name": "Whiskers",
+          "detail": "Crew Member of Sea Biscuit (home Tortuga) · ship in port at Port Royal"
+        }
+      ],
+      "steps": [
+        {
+          "title": "Dismiss refused",
+          "narrative": "Sea Biscuit is in port at Port Royal, not at its Home Harbor. The Dismiss is refused, Whiskers stays aboard, and nothing is refunded.",
+          "rules": [
+            {
+              "context": "Fleet",
+              "quote": "A Crew Member can be dismissed only while the ship is in port at its Home Harbor"
+            },
+            {
+              "context": "Trade",
+              "quote": "a refused Dismiss refunds nothing"
+            }
+          ],
+          "messages": [
+            {
+              "from": "user",
+              "to": "fleet",
+              "kind": "command",
+              "text": "Dismiss a Crew Member"
+            }
+          ],
+          "changes": [
+            {
+              "object": "Whiskers",
+              "lifecycle": "cat",
+              "subject": "A",
+              "state": "Crew Member"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
