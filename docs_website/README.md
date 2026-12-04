@@ -27,6 +27,35 @@ Open `.vitepress/config.mts` and adjust:
 - `REPO_URL` — set the GitHub owner so "Edit this page" and the social link point at your repo.
 - `title` / `siteTitle` / `description` / `footer` — site metadata.
 
+## Sidebar
+
+The sidebar lists each folder under `../docs` with its README first, then its pages (titled by their
+first H1, else their front-matter `title`), then its sub-folders. Two settings change that:
+
+- A `_folder.json` in a docs folder, `{ "title": "…", "order": 1, "readmeAsLink": true }`, sets the
+  folder's sidebar title and its place among its sibling folders (lowest `order` first, then by
+  name). With `readmeAsLink` the folder's entry opens its README and lists only its other pages
+  below it, or is a plain link when it has none.
+- A page's front matter `sidebarPosition: last` lists it after the folder's sub-folders;
+  `sidebarPosition: hidden` leaves it out of the sidebar (a page reached only by links).
+
+## Domain flows
+
+`.vitepress/theme/flows/` renders the domain flows in `../docs/domain/flows/*.json`.
+`flows.data.ts` reads them at build time and resolves each quoted rule to the bullet it quotes in
+its context file; `FlowViewer.vue` shows one flow as a map or a sequence, embedded by
+`docs/domain/flows/viewer.md` and chosen by the URL anchor (`viewer#<flow-id>`). It takes its
+colours from the theme's brand. The jarvis `domain-flows` skill writes the flows and creates those
+pages.
+
+## Knowledge graph
+
+`docs/knowledge-graph.md` shows the graph of everything `../docs` connects (contexts, messages,
+rules, flows, components, ADRs, arc42). `.vitepress/theme/knowledge-graph/graph.data.ts` builds it at
+build time by running `scripts/docs_graph.py`, a byte-identical copy of jarvis-tooling's script, so
+the build needs `python3`; without it the page shows an empty graph. Agents query the same graph with
+`python3 scripts/docs_graph.py --docs ../docs search|show|impact|path|gaps`.
+
 ## Why the `docs/node_modules` symlink
 
 VitePress resolves each Markdown page's runtime deps (e.g. `vue/server-renderer`) from the page's own

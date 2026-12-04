@@ -29,8 +29,9 @@ function rewriteReadme(id: string): string {
 
 /* ------------------------------------------------------------------ *
  * Sidebar generation — scans the docs tree so every new markdown file
- * shows up automatically. Group titles come from folder names; page
- * titles come from each file's first H1.
+ * shows up automatically. Group titles come from folder names (or a
+ * folder's _folder.json); page titles come from each file's first H1,
+ * else its front-matter title.
  * ------------------------------------------------------------------ */
 
 function cleanTitle(raw: string): string {
@@ -46,6 +47,8 @@ function pageTitle(absFile: string): string {
     const src = fs.readFileSync(absFile, 'utf-8')
     const m = src.match(/^#\s+(.+)$/m)
     if (m) return cleanTitle(m[1])
+    const t = src.match(/^---\n[\s\S]*?^title:\s*(.+)$[\s\S]*?\n---/m)
+    if (t) return cleanTitle(t[1])
   } catch {
     /* fall through to filename */
   }
@@ -53,6 +56,38 @@ function pageTitle(absFile: string): string {
     .basename(absFile, '.md')
     .replace(/[-_]/g, ' ')
     .replace(/\b\w/g, (c) => c.toUpperCase())
+}
+
+/* A page opts into sorting after the sub-folders with `sidebarPosition: last` in its frontmatter,
+ * or out of the sidebar with `sidebarPosition: hidden` (a page reached only by links). */
+function sidebarPosition(absFile: string): string | undefined {
+  try {
+    const fm = fs.readFileSync(absFile, 'utf-8').match(/^---\n([\s\S]*?)\n---/)
+    return fm?.[1].match(/^sidebarPosition:\s*(\w+)\s*$/m)?.[1]
+  } catch {
+    return undefined
+  }
+}
+
+/* A folder can set its sidebar title and position with a `_folder.json` file:
+ * { "title": "...", "order": 1, "readmeAsLink": true }. With readmeAsLink, the folder entry
+ * itself opens the folder's README.md, and the other pages are listed below it. */
+function dirMeta(absDir: string): { title?: string; order?: number; readmeAsLink?: boolean } {
+  try {
+    return JSON.parse(fs.readFileSync(path.join(absDir, '_folder.json'), 'utf-8'))
+  } catch {
+    return {}
+  }
+}
+
+function dirTitle(absDir: string, name: string): string {
+  const title = dirMeta(absDir).title
+  return typeof title === 'string' && title.trim() ? title.trim() : prettyDir(name)
+}
+
+function dirOrder(absDir: string): number {
+  const order = dirMeta(absDir).order
+  return typeof order === 'number' ? order : Number.MAX_SAFE_INTEGER
 }
 
 function prettyDir(name: string): string {
@@ -75,7 +110,10 @@ function buildItems(absDir: string, urlPrefix: string): DefaultTheme.SidebarItem
   const dirs = entries
     .filter((e) => e.isDirectory() && !e.name.startsWith('.') && !e.name.startsWith('_'))
     .map((e) => e.name)
-    .sort((a, b) => collator.compare(a, b))
+    .sort(
+      (a, b) =>
+        dirOrder(path.join(absDir, a)) - dirOrder(path.join(absDir, b)) || collator.compare(a, b),
+    )
 
   const items: DefaultTheme.SidebarItem[] = []
 
@@ -90,19 +128,34 @@ function buildItems(absDir: string, urlPrefix: string): DefaultTheme.SidebarItem
     })
   }
 
+  const pageItem = (f: string): DefaultTheme.SidebarItem => ({
+    text: pageTitle(path.join(absDir, f)),
+    link: urlPrefix + f.replace(/\.md$/, ''),
+  })
+  const position = (f: string) => sidebarPosition(path.join(absDir, f))
+  const lastFiles = files.filter((f) => position(f) === 'last')
+
   for (const f of files) {
-    items.push({
-      text: pageTitle(path.join(absDir, f)),
-      link: urlPrefix + f.replace(/\.md$/, ''),
-    })
+    if (!position(f)) items.push(pageItem(f))
   }
 
   for (const d of dirs) {
-    const childItems = buildItems(path.join(absDir, d), `${urlPrefix}${d}/`)
-    if (childItems.length) {
-      items.push({ text: prettyDir(d), collapsed: true, items: childItems })
+    const absSub = path.join(absDir, d)
+    const childItems = buildItems(absSub, `${urlPrefix}${d}/`)
+    const readmeLink = `${urlPrefix}${d}/`
+    if (dirMeta(absSub).readmeAsLink && childItems.some((it) => it.link === readmeLink)) {
+      const others = childItems.filter((it) => it.link !== readmeLink)
+      items.push(
+        others.length
+          ? { text: dirTitle(absSub, d), link: readmeLink, collapsed: true, items: others }
+          : { text: dirTitle(absSub, d), link: readmeLink },
+      )
+    } else if (childItems.length) {
+      items.push({ text: dirTitle(absSub, d), collapsed: true, items: childItems })
     }
   }
+
+  for (const f of lastFiles) items.push(pageItem(f))
 
   return items
 }
@@ -137,12 +190,12 @@ export default withMermaid({
   description: 'Pet project for trying out Hexagonal Architecture, Domain-Driven Design and the Transactional Outbox pattern with Kafka Connect/Debezium',
   // Markdown content is the sibling ../docs dir; only the site tooling lives here.
   srcDir: docsRoot,
-  rewrites: rewriteReadme,
   base: BASE,
   lang: 'en',
   cleanUrls: true,
   lastUpdated: true,
   ignoreDeadLinks: true,
+  rewrites: rewriteReadme,
 
   // Relative links are written against the files on disk (`../services/api/README.md`),
   // which is what a forge and the docs checker resolve. With the rewrite above the
@@ -199,6 +252,7 @@ export default withMermaid({
       { text: 'Decisions', link: firstLink(adr) },
       { text: 'Domain', link: firstLink(domain) },
       { text: 'Services', link: firstLink(services) },
+      { text: 'Knowledge graph', link: '/knowledge-graph' },
     ],
 
     // One unified sidebar shown on every page: all main sections live in the

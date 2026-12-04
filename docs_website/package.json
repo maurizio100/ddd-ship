@@ -12,6 +12,8 @@
     "docs:check": "node scripts/check-mermaid.mjs"
   },
   "devDependencies": {
+    "cytoscape": "^3.35.0",
+    "cytoscape-fcose": "^2.2.0",
     "jsdom": "^30.1.1",
     "mermaid": "^11.4.1",
     "vitepress": "^1.6.3",
