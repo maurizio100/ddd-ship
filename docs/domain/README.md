@@ -9,6 +9,7 @@ its own fleet, Stock and Savings, and ships sail between Harbors. Derived from t
 | [`context-map.md`](context-map.md) | The authoritative map — every context and the relationships between them. Start here. |
 | [`glossary.md`](glossary.md) | Shared terms, the same-word-different-meaning collisions, and an index into every context's own glossary. |
 | [`contexts/`](contexts/) | One folder per bounded context: its description and its own glossary. |
+| [`flows/`](flows/README.md) | The core flows played through step by step, scenario by scenario, across the contexts. |
 
 ## Core flows
 

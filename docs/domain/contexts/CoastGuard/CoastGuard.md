@@ -27,6 +27,7 @@ The Coast Guard counts and publishes Ship Imprisoned (built). The Harbor holding
 | To | Message | Kind |
 |----|---------|------|
 | Shipping | Ship Imprisoned | Event |
+| HarborTerminal | Ship Imprisoned | Event |
 
 ## Business decisions
 - A ship is judged by its Ship Id, across every Harbor it sails from: the Coast Guard counts the voyages (Shipping Published) carrying Contraband.

@@ -1,0 +1,651 @@
+{
+  "title": "Voyage between two Harbors",
+  "summary": "A ship is prepared and Released at its Origin Harbor, sails to a Destination Harbor that knows it is coming, joins that Harbor's fleet on Arrival, and its voyage ends back home once Ship Arrived comes back.",
+  "participants": [
+    {
+      "id": "user",
+      "name": "User",
+      "kind": "actor",
+      "note": "prepares and Releases",
+      "at": [
+        100,
+        280
+      ]
+    },
+    {
+      "id": "cargo",
+      "name": "CargoLoading",
+      "kind": "context",
+      "note": "Tortuga's Stock",
+      "at": [
+        250,
+        90
+      ]
+    },
+    {
+      "id": "origin",
+      "name": "Shipping",
+      "kind": "context",
+      "note": "Tortuga · Origin Harbor",
+      "at": [
+        290,
+        280
+      ]
+    },
+    {
+      "id": "fleet-origin",
+      "name": "Fleet",
+      "kind": "context",
+      "note": "Tortuga's fleet",
+      "at": [
+        290,
+        470
+      ]
+    },
+    {
+      "id": "terminal",
+      "name": "HarborTerminal",
+      "kind": "context",
+      "note": "the board",
+      "at": [
+        480,
+        90
+      ]
+    },
+    {
+      "id": "coastguard",
+      "name": "CoastGuard",
+      "kind": "context",
+      "note": "watches the seas",
+      "at": [
+        700,
+        90
+      ]
+    },
+    {
+      "id": "dest",
+      "name": "Shipping",
+      "kind": "context",
+      "note": "Port Royal · Destination Harbor",
+      "at": [
+        680,
+        280
+      ]
+    },
+    {
+      "id": "fleet-dest",
+      "name": "Fleet",
+      "kind": "context",
+      "note": "Port Royal's fleet",
+      "at": [
+        680,
+        470
+      ]
+    }
+  ],
+  "lifecycles": [
+    {
+      "id": "shipping",
+      "name": "Shipping",
+      "context": "Shipping",
+      "primary": true,
+      "states": [
+        {
+          "name": "PREPARING",
+          "tone": "neutral"
+        },
+        {
+          "name": "SHIPPING",
+          "tone": "pending"
+        },
+        {
+          "name": "DONE",
+          "tone": "ok"
+        }
+      ]
+    },
+    {
+      "id": "ship",
+      "name": "Ship at a Harbor",
+      "context": "Fleet",
+      "states": [
+        {
+          "name": "In the fleet",
+          "tone": "neutral"
+        },
+        {
+          "name": "At sea",
+          "tone": "pending"
+        },
+        {
+          "name": "Incoming Ship",
+          "tone": "pending"
+        },
+        {
+          "name": "Left the fleet",
+          "tone": "neutral"
+        }
+      ]
+    }
+  ],
+  "scenarios": [
+    {
+      "id": "sails-and-arrives",
+      "name": "Sails and arrives",
+      "summary": "The normal voyage: Released at Tortuga, arrives at Port Royal, ends at Tortuga.",
+      "examples": [
+        {
+          "id": "A",
+          "name": "Sea Biscuit",
+          "detail": "a Brig from Tortuga, 2 Rum and 1 Silk aboard"
+        }
+      ],
+      "steps": [
+        {
+          "title": "Port Royal opens",
+          "narrative": "Port Royal opens and announces itself. Tortuga adds it to its Known Harbors; the board shows the new Harbor.",
+          "rules": [
+            {
+              "context": "Shipping",
+              "quote": "A Harbor is never one of its own Known Harbors"
+            }
+          ],
+          "messages": [
+            {
+              "from": "dest",
+              "to": "origin",
+              "kind": "event",
+              "text": "Harbor Opened"
+            },
+            {
+              "from": "dest",
+              "to": "terminal",
+              "kind": "event",
+              "text": "Harbor Opened"
+            }
+          ],
+          "changes": []
+        },
+        {
+          "title": "New Shipping, Cargo loaded",
+          "narrative": "The User starts a new Shipping for Sea Biscuit and loads 2 Rum and 1 Silk from Tortuga's Stock.",
+          "rules": [
+            {
+              "context": "Shipping",
+              "quote": "A new Shipping is allowed only when the ship has no Active Shipping or the previous one is DONE"
+            },
+            {
+              "context": "CargoLoading",
+              "quote": "A ship carries at most its Max Weight of 15.0"
+            }
+          ],
+          "messages": [
+            {
+              "from": "user",
+              "to": "origin",
+              "kind": "command",
+              "text": "Create a new Shipping"
+            },
+            {
+              "from": "user",
+              "to": "cargo",
+              "kind": "command",
+              "text": "Load Cargo"
+            }
+          ],
+          "changes": [
+            {
+              "object": "Tortuga · Sea Biscuit",
+              "lifecycle": "ship",
+              "subject": "A",
+              "state": "In the fleet"
+            },
+            {
+              "object": "S-1",
+              "lifecycle": "shipping",
+              "subject": "A",
+              "label": "Tortuga → Port Royal",
+              "state": "PREPARING"
+            }
+          ]
+        },
+        {
+          "title": "Released",
+          "narrative": "The User Releases the Shipping to Port Royal. It gets its Sailors Code and Shipping Quote and puts to sea; Shipping Published goes to Port Royal, the board and the Coast Guard.",
+          "rules": [
+            {
+              "context": "Shipping",
+              "quote": "The Destination Harbor must be one of the Known Harbors"
+            },
+            {
+              "context": "Shipping",
+              "quote": "Only a PREPARING Shipping can be Released"
+            }
+          ],
+          "messages": [
+            {
+              "from": "user",
+              "to": "origin",
+              "kind": "command",
+              "text": "Release the Active Shipping"
+            },
+            {
+              "from": "origin",
+              "to": "dest",
+              "kind": "event",
+              "text": "Shipping Published"
+            },
+            {
+              "from": "origin",
+              "to": "terminal",
+              "kind": "event",
+              "text": "Shipping Published"
+            },
+            {
+              "from": "origin",
+              "to": "coastguard",
+              "kind": "event",
+              "text": "Shipping Published"
+            }
+          ],
+          "changes": [
+            {
+              "object": "S-1",
+              "state": "SHIPPING"
+            },
+            {
+              "object": "Tortuga · Sea Biscuit",
+              "state": "At sea"
+            }
+          ]
+        },
+        {
+          "title": "Arrival at Port Royal",
+          "narrative": "Port Royal takes Sea Biscuit into its fleet with its Cargo and Crew aboard, as an Incoming Ship, and answers Tortuga with Ship Arrived.",
+          "rules": [
+            {
+              "context": "Shipping",
+              "quote": "A Harbor takes in only ships Released to it"
+            },
+            {
+              "context": "Shipping",
+              "quote": "On Arrival the ship keeps the Crew carried in Shipping Published"
+            }
+          ],
+          "messages": [
+            {
+              "from": "dest",
+              "to": "fleet-dest",
+              "kind": "command",
+              "text": "Take the arrived ship into the fleet"
+            },
+            {
+              "from": "dest",
+              "to": "origin",
+              "kind": "event",
+              "text": "Ship Arrived"
+            },
+            {
+              "from": "dest",
+              "to": "terminal",
+              "kind": "event",
+              "text": "Ship Arrived"
+            }
+          ],
+          "changes": [
+            {
+              "object": "Port Royal · Sea Biscuit",
+              "lifecycle": "ship",
+              "subject": "A",
+              "state": "Incoming Ship"
+            }
+          ]
+        },
+        {
+          "title": "Voyage ends at Tortuga",
+          "narrative": "Tortuga learns that Sea Biscuit arrived: the Shipping is DONE and the ship leaves Tortuga's fleet. The Shipping stays readable.",
+          "rules": [
+            {
+              "context": "Shipping",
+              "quote": "A Ship Arrived ends at most one voyage"
+            }
+          ],
+          "messages": [
+            {
+              "from": "origin",
+              "to": "fleet-origin",
+              "kind": "command",
+              "text": "Remove the ship that arrived elsewhere from the fleet"
+            }
+          ],
+          "changes": [
+            {
+              "object": "S-1",
+              "state": "DONE"
+            },
+            {
+              "object": "Tortuga · Sea Biscuit",
+              "state": "Left the fleet"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "delivered-twice",
+      "name": "Events delivered twice",
+      "summary": "Shipping Published and Ship Arrived each arrive twice; the second copy changes nothing.",
+      "examples": [
+        {
+          "id": "A",
+          "name": "Sea Biscuit",
+          "detail": "a Brig from Tortuga, 2 Rum aboard"
+        }
+      ],
+      "steps": [
+        {
+          "title": "Released",
+          "narrative": "Sea Biscuit is Released from Tortuga to Port Royal.",
+          "rules": [
+            {
+              "context": "Shipping",
+              "quote": "Only a PREPARING Shipping can be Released"
+            }
+          ],
+          "messages": [
+            {
+              "from": "origin",
+              "to": "dest",
+              "kind": "event",
+              "text": "Shipping Published"
+            }
+          ],
+          "changes": [
+            {
+              "object": "S-1",
+              "lifecycle": "shipping",
+              "subject": "A",
+              "label": "Tortuga → Port Royal",
+              "state": "SHIPPING"
+            },
+            {
+              "object": "Tortuga · Sea Biscuit",
+              "lifecycle": "ship",
+              "subject": "A",
+              "state": "At sea"
+            }
+          ]
+        },
+        {
+          "title": "Arrival",
+          "narrative": "Port Royal takes the ship in and answers with Ship Arrived.",
+          "rules": [
+            {
+              "context": "Shipping",
+              "quote": "A Harbor takes in only ships Released to it"
+            }
+          ],
+          "messages": [
+            {
+              "from": "dest",
+              "to": "fleet-dest",
+              "kind": "command",
+              "text": "Take the arrived ship into the fleet"
+            },
+            {
+              "from": "dest",
+              "to": "origin",
+              "kind": "event",
+              "text": "Ship Arrived"
+            }
+          ],
+          "changes": [
+            {
+              "object": "Port Royal · Sea Biscuit",
+              "lifecycle": "ship",
+              "subject": "A",
+              "state": "Incoming Ship"
+            }
+          ]
+        },
+        {
+          "title": "The same Shipping Published again",
+          "narrative": "The same Shipping Published reaches Port Royal a second time. The ship has already arrived, so nothing changes: no second ship, no second Ship Arrived.",
+          "rules": [
+            {
+              "context": "Shipping",
+              "quote": "One Release arrives at most once"
+            }
+          ],
+          "messages": [
+            {
+              "from": "origin",
+              "to": "dest",
+              "kind": "event",
+              "text": "Shipping Published"
+            }
+          ],
+          "changes": []
+        },
+        {
+          "title": "Voyage ends",
+          "narrative": "Tortuga receives Ship Arrived and ends the voyage.",
+          "rules": [
+            {
+              "context": "Shipping",
+              "quote": "A Ship Arrived ends at most one voyage"
+            }
+          ],
+          "messages": [
+            {
+              "from": "origin",
+              "to": "fleet-origin",
+              "kind": "command",
+              "text": "Remove the ship that arrived elsewhere from the fleet"
+            }
+          ],
+          "changes": [
+            {
+              "object": "S-1",
+              "state": "DONE"
+            },
+            {
+              "object": "Tortuga · Sea Biscuit",
+              "state": "Left the fleet"
+            }
+          ]
+        },
+        {
+          "title": "The same Ship Arrived again",
+          "narrative": "Ship Arrived reaches Tortuga a second time. The voyage is already DONE, so nothing changes and nothing fails.",
+          "rules": [
+            {
+              "context": "Shipping",
+              "quote": "A late or repeated Ship Arrived never ends a later voyage and never fails"
+            }
+          ],
+          "messages": [
+            {
+              "from": "dest",
+              "to": "origin",
+              "kind": "event",
+              "text": "Ship Arrived"
+            }
+          ],
+          "changes": []
+        }
+      ]
+    },
+    {
+      "id": "back-before-the-news",
+      "name": "Back before the news",
+      "summary": "The ship sails back to Tortuga before Tortuga has heard that it arrived at Port Royal; the late Ship Arrived then changes nothing.",
+      "examples": [
+        {
+          "id": "A",
+          "name": "Sea Biscuit",
+          "detail": "a Brig from Tortuga, no Cargo"
+        }
+      ],
+      "steps": [
+        {
+          "title": "Released to Port Royal",
+          "narrative": "Sea Biscuit is Released from Tortuga to Port Royal.",
+          "rules": [
+            {
+              "context": "Shipping",
+              "quote": "Only a PREPARING Shipping can be Released"
+            }
+          ],
+          "messages": [
+            {
+              "from": "origin",
+              "to": "dest",
+              "kind": "event",
+              "text": "Shipping Published"
+            }
+          ],
+          "changes": [
+            {
+              "object": "S-1",
+              "lifecycle": "shipping",
+              "subject": "A",
+              "label": "Tortuga → Port Royal",
+              "state": "SHIPPING"
+            },
+            {
+              "object": "Tortuga · Sea Biscuit",
+              "lifecycle": "ship",
+              "subject": "A",
+              "state": "At sea"
+            }
+          ]
+        },
+        {
+          "title": "Arrives at Port Royal",
+          "narrative": "Port Royal takes the ship in. It carries no Cargo, so it is not an Incoming Ship. Its Ship Arrived is on its way to Tortuga but has not reached it yet.",
+          "rules": [
+            {
+              "context": "Shipping",
+              "quote": "a ship that arrives with no Cargo is not Incoming"
+            }
+          ],
+          "messages": [
+            {
+              "from": "dest",
+              "to": "fleet-dest",
+              "kind": "command",
+              "text": "Take the arrived ship into the fleet"
+            }
+          ],
+          "changes": [
+            {
+              "object": "Port Royal · Sea Biscuit",
+              "lifecycle": "ship",
+              "subject": "A",
+              "state": "In the fleet"
+            }
+          ]
+        },
+        {
+          "title": "Released back to Tortuga",
+          "narrative": "At Port Royal the User starts a new Shipping and Releases it back to Tortuga.",
+          "rules": [
+            {
+              "context": "Shipping",
+              "quote": "A new Shipping is allowed only when the ship has no Active Shipping or the previous one is DONE"
+            }
+          ],
+          "messages": [
+            {
+              "from": "user",
+              "to": "dest",
+              "kind": "command",
+              "text": "Release the Active Shipping"
+            },
+            {
+              "from": "dest",
+              "to": "origin",
+              "kind": "event",
+              "text": "Shipping Published"
+            }
+          ],
+          "changes": [
+            {
+              "object": "S-2",
+              "lifecycle": "shipping",
+              "subject": "A",
+              "label": "Port Royal → Tortuga",
+              "state": "SHIPPING"
+            },
+            {
+              "object": "Port Royal · Sea Biscuit",
+              "state": "At sea"
+            }
+          ]
+        },
+        {
+          "title": "Arrives at Tortuga, still at sea from there",
+          "narrative": "Tortuga still has Sea Biscuit in its fleet, at sea on S-1. The ship arrives anyway: S-1 ends and the ship stays in Tortuga's fleet. Tortuga answers with Ship Arrived for S-2, so Port Royal ends S-2 and the ship leaves Port Royal's fleet.",
+          "rules": [
+            {
+              "context": "Shipping",
+              "quote": "A ship already in the fleet arrives only if it is still at sea from here"
+            }
+          ],
+          "messages": [
+            {
+              "from": "origin",
+              "to": "dest",
+              "kind": "event",
+              "text": "Ship Arrived"
+            },
+            {
+              "from": "dest",
+              "to": "fleet-dest",
+              "kind": "command",
+              "text": "Remove the ship that arrived elsewhere from the fleet"
+            }
+          ],
+          "changes": [
+            {
+              "object": "S-1",
+              "state": "DONE"
+            },
+            {
+              "object": "Tortuga · Sea Biscuit",
+              "state": "In the fleet"
+            },
+            {
+              "object": "S-2",
+              "state": "DONE"
+            },
+            {
+              "object": "Port Royal · Sea Biscuit",
+              "state": "Left the fleet"
+            }
+          ]
+        },
+        {
+          "title": "Late news from Port Royal",
+          "narrative": "Port Royal's Ship Arrived for S-1 finally reaches Tortuga. S-1 is already DONE, so it changes nothing, and Sea Biscuit stays in Tortuga's fleet.",
+          "rules": [
+            {
+              "context": "Shipping",
+              "quote": "A late or repeated Ship Arrived never ends a later voyage and never fails"
+            }
+          ],
+          "messages": [
+            {
+              "from": "dest",
+              "to": "origin",
+              "kind": "event",
+              "text": "Ship Arrived"
+            }
+          ],
+          "changes": []
+        }
+      ]
+    }
+  ]
+}

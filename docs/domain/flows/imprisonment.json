@@ -1,0 +1,630 @@
+{
+  "title": "Imprisonment",
+  "summary": "The Coast Guard imprisons a ship that carries Contraband too often. The Harbor holding the ship confiscates its Cargo and sends it home, where it stays an Imprisoned Ship until its Home Harbor pays the Fine.",
+  "participants": [
+    {
+      "id": "user",
+      "name": "User",
+      "kind": "actor",
+      "note": "pays the Fine",
+      "at": [
+        100,
+        280
+      ]
+    },
+    {
+      "id": "home",
+      "name": "Shipping",
+      "kind": "context",
+      "note": "Tortuga · Home Harbor",
+      "at": [
+        340,
+        280
+      ]
+    },
+    {
+      "id": "trade",
+      "name": "Trade",
+      "kind": "context",
+      "note": "Tortuga's Savings",
+      "at": [
+        400,
+        470
+      ]
+    },
+    {
+      "id": "fleet",
+      "name": "Fleet",
+      "kind": "context",
+      "note": "Tortuga's fleet",
+      "at": [
+        150,
+        470
+      ]
+    },
+    {
+      "id": "coastguard",
+      "name": "CoastGuard",
+      "kind": "context",
+      "note": "counts Contraband voyages",
+      "at": [
+        480,
+        90
+      ]
+    },
+    {
+      "id": "terminal",
+      "name": "HarborTerminal",
+      "kind": "context",
+      "note": "the board",
+      "at": [
+        720,
+        90
+      ]
+    },
+    {
+      "id": "holding",
+      "name": "Shipping",
+      "kind": "context",
+      "note": "Port Royal · another Harbor",
+      "at": [
+        680,
+        280
+      ]
+    }
+  ],
+  "lifecycles": [
+    {
+      "id": "ship",
+      "name": "Ship",
+      "context": "Shipping",
+      "primary": true,
+      "states": [
+        {
+          "name": "At sea",
+          "tone": "pending"
+        },
+        {
+          "name": "In port",
+          "tone": "neutral"
+        },
+        {
+          "name": "Confiscated",
+          "tone": "bad"
+        },
+        {
+          "name": "Imprisoned Ship",
+          "tone": "bad"
+        },
+        {
+          "name": "Freed",
+          "tone": "ok"
+        }
+      ]
+    }
+  ],
+  "scenarios": [
+    {
+      "id": "imprisoned-away",
+      "name": "Imprisoned away from home, Fine paid",
+      "summary": "Port Royal confiscates the Cargo and sends the ship home; Tortuga pays the Fine and frees it.",
+      "examples": [
+        {
+          "id": "A",
+          "name": "Sea Biscuit",
+          "detail": "home Tortuga · 1 Ale aboard · Tortuga's Savings 400.00 $"
+        }
+      ],
+      "steps": [
+        {
+          "title": "The third Contraband voyage",
+          "narrative": "Within 10 minutes Sea Biscuit has been Released twice with Rum aboard. It is Released a third time, to Port Royal, with Ale aboard. The Coast Guard counts each voyage once, by its Shipping, and the third one tips the count.",
+          "rules": [
+            {
+              "context": "CoastGuard",
+              "quote": "the third voyage carrying Contraband within 10 minutes imprisons the ship"
+            },
+            {
+              "context": "CoastGuard",
+              "quote": "each voyage counts once, by its Shipping id"
+            }
+          ],
+          "messages": [
+            {
+              "from": "home",
+              "to": "holding",
+              "kind": "event",
+              "text": "Shipping Published"
+            },
+            {
+              "from": "home",
+              "to": "coastguard",
+              "kind": "event",
+              "text": "Shipping Published"
+            }
+          ],
+          "changes": [
+            {
+              "object": "Sea Biscuit",
+              "lifecycle": "ship",
+              "subject": "A",
+              "state": "At sea"
+            }
+          ]
+        },
+        {
+          "title": "Arrives at Port Royal",
+          "narrative": "The Coast Guard never holds a voyage back: Sea Biscuit arrives at Port Royal as usual, with its Ale aboard.",
+          "rules": [
+            {
+              "context": "CoastGuard",
+              "quote": "it never holds a voyage back"
+            }
+          ],
+          "messages": [
+            {
+              "from": "holding",
+              "to": "home",
+              "kind": "event",
+              "text": "Ship Arrived"
+            }
+          ],
+          "changes": [
+            {
+              "object": "Sea Biscuit",
+              "state": "In port",
+              "note": "at Port Royal"
+            }
+          ]
+        },
+        {
+          "title": "Ship Imprisoned",
+          "narrative": "The Coast Guard publishes Ship Imprisoned, naming Sea Biscuit, Port Royal as the Harbor holding it and Tortuga as its Home Harbor. Its count starts again at zero.",
+          "rules": [
+            {
+              "context": "CoastGuard",
+              "quote": "once a ship is imprisoned its count starts again at zero"
+            },
+            {
+              "context": "CoastGuard",
+              "quote": "that Shipping id fixes the event's identity"
+            }
+          ],
+          "messages": [
+            {
+              "from": "coastguard",
+              "to": "holding",
+              "kind": "event",
+              "text": "Ship Imprisoned"
+            },
+            {
+              "from": "coastguard",
+              "to": "home",
+              "kind": "event",
+              "text": "Ship Imprisoned"
+            },
+            {
+              "from": "coastguard",
+              "to": "terminal",
+              "kind": "event",
+              "text": "Ship Imprisoned"
+            }
+          ],
+          "changes": []
+        },
+        {
+          "title": "Confiscation at Port Royal",
+          "narrative": "Port Royal is the Harbor named as holding the ship and the ship is in port there: it takes all the Cargo into no Stock, pays nothing, and Releases the ship to Tortuga with no Cargo, flagged imprisoned, without a User.",
+          "rules": [
+            {
+              "context": "Shipping",
+              "quote": "An imprisonment is carried out only by the Harbor named as holding the ship"
+            },
+            {
+              "context": "Shipping",
+              "quote": "The Confiscation takes all its Cargo aboard and Loaded Cargo into no Stock and pays nothing"
+            }
+          ],
+          "messages": [
+            {
+              "from": "holding",
+              "to": "home",
+              "kind": "event",
+              "text": "Shipping Published"
+            }
+          ],
+          "changes": [
+            {
+              "object": "Sea Biscuit",
+              "state": "Confiscated"
+            },
+            {
+              "object": "Sea Biscuit",
+              "state": "At sea",
+              "note": "flagged imprisoned"
+            },
+            {
+              "example": "A",
+              "detail": "home Tortuga · no Cargo aboard · Tortuga's Savings 400.00 $"
+            }
+          ]
+        },
+        {
+          "title": "Imprisoned at Tortuga",
+          "narrative": "The flagged Arrival at its Home Harbor makes Sea Biscuit an Imprisoned Ship. It can get no new Shipping.",
+          "rules": [
+            {
+              "context": "Shipping",
+              "quote": "A flagged Arrival makes the ship an Imprisoned Ship only at its Home Harbor"
+            },
+            {
+              "context": "Shipping",
+              "quote": "An Imprisoned Ship can neither get a new Shipping nor have a Shipping Released"
+            }
+          ],
+          "messages": [
+            {
+              "from": "home",
+              "to": "fleet",
+              "kind": "command",
+              "text": "Take the arrived ship into the fleet"
+            },
+            {
+              "from": "home",
+              "to": "holding",
+              "kind": "event",
+              "text": "Ship Arrived"
+            }
+          ],
+          "changes": [
+            {
+              "object": "Sea Biscuit",
+              "state": "Imprisoned Ship"
+            }
+          ]
+        },
+        {
+          "title": "Fine paid",
+          "narrative": "The User pays the Fine. Tortuga takes 50.00 $ from its Savings and frees the ship in the same step; it can get a new Shipping again.",
+          "rules": [
+            {
+              "context": "Shipping",
+              "quote": "Only an Imprisoned Ship at its Home Harbor and in port has a Fine to pay"
+            },
+            {
+              "context": "Trade",
+              "quote": "The User pays the Fine of an Imprisoned Ship at its Home Harbor"
+            }
+          ],
+          "messages": [
+            {
+              "from": "user",
+              "to": "home",
+              "kind": "command",
+              "text": "Pay the Fine"
+            },
+            {
+              "from": "home",
+              "to": "trade",
+              "kind": "command",
+              "text": "Pay the Fine of an Imprisoned Ship"
+            },
+            {
+              "from": "trade",
+              "to": "home",
+              "kind": "reply",
+              "text": "paid 50.00 $"
+            }
+          ],
+          "changes": [
+            {
+              "object": "Sea Biscuit",
+              "state": "Freed"
+            },
+            {
+              "example": "A",
+              "detail": "home Tortuga · no Cargo aboard · Tortuga's Savings 350.00 $"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "imprisoned-at-home",
+      "name": "Imprisoned at its Home Harbor",
+      "summary": "The tipping voyage ends at Tortuga itself; Tortuga confiscates and imprisons the ship at once, and the Shipping being prepared stays.",
+      "examples": [
+        {
+          "id": "A",
+          "name": "Sea Biscuit",
+          "detail": "home Tortuga · back from Port Royal with Rum · being prepared again with 1 Wine loaded"
+        }
+      ],
+      "steps": [
+        {
+          "title": "The third Contraband voyage",
+          "narrative": "Sea Biscuit's third Contraband voyage within 10 minutes is the one from Port Royal back to Tortuga. Ship Imprisoned names Tortuga both as the Harbor holding it and as its Home Harbor.",
+          "rules": [
+            {
+              "context": "CoastGuard",
+              "quote": "the Harbor holding it (the Destination Harbor of the voyage that tipped the count)"
+            }
+          ],
+          "messages": [
+            {
+              "from": "holding",
+              "to": "home",
+              "kind": "event",
+              "text": "Shipping Published"
+            },
+            {
+              "from": "holding",
+              "to": "coastguard",
+              "kind": "event",
+              "text": "Shipping Published"
+            }
+          ],
+          "changes": [
+            {
+              "object": "Sea Biscuit",
+              "lifecycle": "ship",
+              "subject": "A",
+              "state": "At sea"
+            }
+          ]
+        },
+        {
+          "title": "Arrives and is prepared again",
+          "narrative": "Sea Biscuit arrives at Tortuga and the User starts preparing a new Shipping, loading 1 Wine, before the Coast Guard's verdict arrives.",
+          "rules": [
+            {
+              "context": "CoastGuard",
+              "quote": "it never holds a voyage back"
+            }
+          ],
+          "messages": [
+            {
+              "from": "home",
+              "to": "fleet",
+              "kind": "command",
+              "text": "Take the arrived ship into the fleet"
+            },
+            {
+              "from": "home",
+              "to": "holding",
+              "kind": "event",
+              "text": "Ship Arrived"
+            }
+          ],
+          "changes": [
+            {
+              "object": "Sea Biscuit",
+              "state": "In port"
+            }
+          ]
+        },
+        {
+          "title": "Confiscated and imprisoned at home",
+          "narrative": "Ship Imprisoned reaches Tortuga. Tortuga confiscates the Rum aboard and the loaded Wine into no Stock. The ship becomes an Imprisoned Ship at once; its Shipping stays PREPARING with no Loaded Cargo and cannot be Released.",
+          "rules": [
+            {
+              "context": "Shipping",
+              "quote": "at its Home Harbor it becomes an Imprisoned Ship"
+            },
+            {
+              "context": "Shipping",
+              "quote": "a confiscated ship that was being prepared keeps its PREPARING Shipping with no Loaded Cargo"
+            }
+          ],
+          "messages": [
+            {
+              "from": "coastguard",
+              "to": "home",
+              "kind": "event",
+              "text": "Ship Imprisoned"
+            },
+            {
+              "from": "coastguard",
+              "to": "terminal",
+              "kind": "event",
+              "text": "Ship Imprisoned"
+            }
+          ],
+          "changes": [
+            {
+              "object": "Sea Biscuit",
+              "state": "Confiscated"
+            },
+            {
+              "object": "Sea Biscuit",
+              "state": "Imprisoned Ship"
+            },
+            {
+              "example": "A",
+              "detail": "home Tortuga · no Cargo aboard · PREPARING Shipping kept"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "escapes",
+      "name": "The ship escapes",
+      "summary": "By the time Ship Imprisoned reaches Port Royal, the ship has sailed on; nothing is confiscated.",
+      "examples": [
+        {
+          "id": "A",
+          "name": "Sea Biscuit",
+          "detail": "home Tortuga · Ale aboard"
+        }
+      ],
+      "steps": [
+        {
+          "title": "The third Contraband voyage",
+          "narrative": "Within 10 minutes Sea Biscuit has been Released twice with Rum aboard. It is Released a third time, to Port Royal, with Ale aboard. The Coast Guard counts each voyage once, by its Shipping, and the third one tips the count.",
+          "rules": [
+            {
+              "context": "CoastGuard",
+              "quote": "the third voyage carrying Contraband within 10 minutes imprisons the ship"
+            },
+            {
+              "context": "CoastGuard",
+              "quote": "each voyage counts once, by its Shipping id"
+            }
+          ],
+          "messages": [
+            {
+              "from": "home",
+              "to": "holding",
+              "kind": "event",
+              "text": "Shipping Published"
+            },
+            {
+              "from": "home",
+              "to": "coastguard",
+              "kind": "event",
+              "text": "Shipping Published"
+            }
+          ],
+          "changes": [
+            {
+              "object": "Sea Biscuit",
+              "lifecycle": "ship",
+              "subject": "A",
+              "state": "At sea"
+            }
+          ]
+        },
+        {
+          "title": "Arrives at Port Royal",
+          "narrative": "The Coast Guard never holds a voyage back: Sea Biscuit arrives at Port Royal as usual, with its Ale aboard.",
+          "rules": [
+            {
+              "context": "CoastGuard",
+              "quote": "it never holds a voyage back"
+            }
+          ],
+          "messages": [
+            {
+              "from": "holding",
+              "to": "home",
+              "kind": "event",
+              "text": "Ship Arrived"
+            }
+          ],
+          "changes": [
+            {
+              "object": "Sea Biscuit",
+              "state": "In port",
+              "note": "at Port Royal"
+            }
+          ]
+        },
+        {
+          "title": "Sails on",
+          "narrative": "Port Royal's User unloads the Ale and Releases Sea Biscuit onward before the Coast Guard's verdict arrives.",
+          "rules": [],
+          "messages": [
+            {
+              "from": "holding",
+              "to": "home",
+              "kind": "event",
+              "text": "Shipping Published"
+            }
+          ],
+          "changes": [
+            {
+              "object": "Sea Biscuit",
+              "state": "At sea",
+              "note": "left Port Royal"
+            }
+          ]
+        },
+        {
+          "title": "Too late",
+          "narrative": "Ship Imprisoned names Port Royal as holding the ship, but the ship is no longer in its fleet. Nothing happens: the ship escapes.",
+          "rules": [
+            {
+              "context": "Shipping",
+              "quote": "and only while the ship is in its fleet and not at sea; otherwise the ship escapes"
+            }
+          ],
+          "messages": [
+            {
+              "from": "coastguard",
+              "to": "holding",
+              "kind": "event",
+              "text": "Ship Imprisoned"
+            },
+            {
+              "from": "coastguard",
+              "to": "terminal",
+              "kind": "event",
+              "text": "Ship Imprisoned"
+            }
+          ],
+          "changes": []
+        }
+      ]
+    },
+    {
+      "id": "fine-refused",
+      "name": "Fine refused",
+      "summary": "Tortuga's Savings cannot cover the Fine; the ship stays imprisoned.",
+      "examples": [
+        {
+          "id": "A",
+          "name": "Sea Biscuit",
+          "detail": "home Tortuga · Imprisoned Ship · Tortuga's Savings 30.00 $"
+        }
+      ],
+      "steps": [
+        {
+          "title": "Imprisoned at home",
+          "narrative": "Sea Biscuit is an Imprisoned Ship at Tortuga.",
+          "rules": [],
+          "messages": [],
+          "changes": [
+            {
+              "object": "Sea Biscuit",
+              "lifecycle": "ship",
+              "subject": "A",
+              "state": "Imprisoned Ship"
+            }
+          ]
+        },
+        {
+          "title": "Payment refused",
+          "narrative": "The User tries to pay the Fine. The Savings cannot cover it, so the payment is refused whole and the ship stays imprisoned.",
+          "rules": [
+            {
+              "context": "Trade",
+              "quote": "A payment the Savings cannot cover is refused whole and the ship stays imprisoned"
+            }
+          ],
+          "messages": [
+            {
+              "from": "user",
+              "to": "home",
+              "kind": "command",
+              "text": "Pay the Fine"
+            },
+            {
+              "from": "home",
+              "to": "trade",
+              "kind": "command",
+              "text": "Pay the Fine of an Imprisoned Ship"
+            },
+            {
+              "from": "trade",
+              "to": "home",
+              "kind": "reply",
+              "text": "refused · The Savings do not cover the Fine of 50.00 $"
+            }
+          ],
+          "changes": []
+        }
+      ]
+    }
+  ]
+}

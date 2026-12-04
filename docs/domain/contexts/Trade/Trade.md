@@ -28,6 +28,9 @@ Terms: [`glossary.md`](glossary.md) — this context's own vocabulary, in the fo
 |------|---------|------|
 | Shipping | Pay the Delivery Price of an unloaded Incoming Ship | Command |
 | Shipping | Credit the Earnings of a ship arriving at its Home Harbor | Command |
+| Shipping | Pay the Fine of an Imprisoned Ship | Command |
+| Fleet | Pay the Hiring Fee of a Hired Recruit | Command |
+| Fleet | Refund half the Hiring Fee of a Dismissed Crew Member | Command |
 
 ## Outbound communication
 | To | Message | Kind |
